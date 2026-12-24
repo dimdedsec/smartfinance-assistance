@@ -675,6 +675,16 @@
     .shop-card.done { border-left-color: var(--green); }
     .shop-card.belum { border-left-color: var(--red); }
     .shop-card.habis { border-left-color: var(--amber); }
+    .shop-card.troli { border-left-color: var(--blue); background: var(--blue-soft); border-color: rgba(37, 99, 235, 0.28); }
+    .btn-blue { background: var(--blue-soft); border-color: rgba(37, 99, 235, 0.30); color: var(--blue); }
+    .troli-banner {
+      background: var(--blue-soft);
+      border: 1px solid rgba(37, 99, 235, 0.28);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+      display: none;
+    }
     .shop-title { font-size: 13.5px; font-weight: 600; word-break: break-word; }
     .shop-title.done-txt { text-decoration: line-through; color: var(--muted); }
 
@@ -1062,9 +1072,24 @@
             <div class="progress-bar" id="shProgressBar" style="width:0%;"></div>
           </div>
 
+          <!-- BANNER TROLI BELANJA (Muncul otomatis saat ada barang masuk troli) -->
+          <div class="troli-banner" id="troliBanner">
+            <div class="row-between" style="flex-wrap:wrap; gap:8px;">
+              <div style="min-width:0;">
+                <div style="font-size:13px; font-weight:700; color:var(--blue);" id="troliTitle">Di Troli: 0 barang</div>
+                <div class="item-sub num" id="troliSub">Siap dibayar di kasir &bull; otomatis tercentang saat upload struk</div>
+              </div>
+              <div class="row-flex" style="gap:6px;">
+                <button class="btn btn-sm btn-green" onclick="confirmCheckoutTroli()">Selesai Bayar</button>
+                <button class="btn btn-sm btn-ghost" onclick="confirmClearTroli()">Kosongkan</button>
+              </div>
+            </div>
+          </div>
+
           <input type="text" id="shopSearch" placeholder="Cari item di list belanja..." oninput="renderShoppingList()" />
           <div class="chips-scroll">
             <button class="chip active" onclick="setShopFilter('Semua', this)">Semua</button>
+            <button class="chip" id="chipTroli" onclick="setShopFilter('Troli', this)">Di Troli</button>
             <button class="chip" onclick="setShopFilter('Belum', this)">Belum Terbeli</button>
             <button class="chip" onclick="setShopFilter('Habis', this)">Habis (Beli Lagi)</button>
             <button class="chip" onclick="setShopFilter('Terbeli', this)">Sudah Terbeli</button>
@@ -1374,8 +1399,9 @@
         <label class="flabel">Cicilan / Min. Bayar per Bulan (Rp)</label>
         <input type="text" inputmode="numeric" data-rupiah="1" id="hCicilan" placeholder="0" />
       </div>
-      <label class="flabel">Tanggal Jatuh Tempo tiap bulan (1–31)</label>
-      <input type="number" id="hDue" min="1" max="31" placeholder="25" />
+      <label class="flabel">Tanggal Jatuh Tempo Berikutnya (Tgl / Bln / Thn)</label>
+      <input type="date" id="hDueDate" onchange="syncDueDayFromDate()" />
+      <div class="item-sub" id="hDueHint" style="margin:-4px 0 10px;">Pengingat otomatis H-3 &amp; Hari H di Telegram.</div>
       <div id="hStatusWrap" style="display:none;">
         <label class="flabel">Status</label>
         <select id="hStatus"><option value="Aktif">Aktif</option><option value="Lunas">Lunas</option></select>
@@ -1409,8 +1435,9 @@
       <input type="text" id="rKet" placeholder="Mis: Sewa Batre Fox R / Gaji Bulanan" />
       <label class="flabel">Nominal (Rp)</label>
       <input type="text" inputmode="numeric" data-rupiah="1" id="rNominal" placeholder="0" />
-      <label class="flabel">Tanggal Eksekusi tiap bulan (1–28)</label>
-      <input type="number" id="rTgl" min="1" max="28" placeholder="1" />
+      <label class="flabel">Tanggal Eksekusi Berikutnya (Tgl / Bln / Thn)</label>
+      <input type="date" id="rNextDate" onchange="updateRoutineDateHint()" />
+      <div class="item-sub" id="rDateHint" style="margin:-4px 0 10px;">Berjalan rutin setiap bulan pada tanggal tersebut (maks tgl 28).</div>
       <label class="flabel">Kategori</label>
       <select id="rKategori"></select>
       <label class="flabel">Rekening / Dompet</label>
@@ -1488,6 +1515,7 @@
         <label class="flabel">Status</label>
         <select id="shStatus">
           <option value="Belum">Belum Terbeli</option>
+          <option value="Troli">Di Troli (Siap Bayar)</option>
           <option value="Habis">Habis (Perlu Beli Lagi)</option>
           <option value="Terbeli">Sudah Terbeli</option>
         </select>
@@ -1690,6 +1718,8 @@
             case 'apiSetShoppingStatus': runner.apiSetShoppingStatus(tok, p.id, p.status); break;
             case 'apiDeleteShoppingItem': runner.apiDeleteShoppingItem(tok, p.id); break;
             case 'apiResetShoppingList': runner.apiResetShoppingList(tok); break;
+            case 'apiCheckoutTroli': runner.apiCheckoutTroli(tok); break;
+            case 'apiClearTroli': runner.apiClearTroli(tok); break;
             case 'apiBulkAddShoppingAI': runner.apiBulkAddShoppingAI(tok, p.rawText); break;
             case 'apiSyncShoppingAI': runner.apiSyncShoppingAI(tok); break;
             case 'apiAskAI': runner.apiAskAI(tok, p.question, p.clientContext); break;
@@ -2079,10 +2109,12 @@
       } else ccEl.style.display = 'none';
 
       const shBadge = document.getElementById('valShopBadge');
-      const shSum = DATA.shoppingSummary || { total: 0, terbeli: 0, habis: 0 };
+      const shSum = DATA.shoppingSummary || { total: 0, terbeli: 0, habis: 0, troli: 0 };
       if (shSum.total > 0) {
         shBadge.style.display = 'inline-flex';
-        shBadge.textContent = shSum.habis > 0 ? `Belanja: ${shSum.terbeli}/${shSum.total} (${shSum.habis} habis)` : `Belanja: ${shSum.terbeli}/${shSum.total}`;
+        if (shSum.troli > 0) shBadge.textContent = `Belanja: ${shSum.troli} di troli (${shSum.terbeli}/${shSum.total})`;
+        else if (shSum.habis > 0) shBadge.textContent = `Belanja: ${shSum.terbeli}/${shSum.total} (${shSum.habis} habis)`;
+        else shBadge.textContent = `Belanja: ${shSum.terbeli}/${shSum.total}`;
       } else shBadge.style.display = 'none';
 
       const cmpEl = document.getElementById('valCompare');
@@ -2288,17 +2320,33 @@
 
     function renderShoppingList() {
       const list = DATA.shoppingList || [];
-      const sum = DATA.shoppingSummary || { total: 0, terbeli: 0, belum: 0, habis: 0, estimasiSisa: 0, bulanLabel: 'Bulan Ini' };
+      const sum = DATA.shoppingSummary || { total: 0, terbeli: 0, belum: 0, habis: 0, troli: 0, estimasiSisa: 0, estimasiTroli: 0, bulanLabel: 'Bulan Ini' };
       document.getElementById('shopMonthBadge').textContent = sum.bulanLabel || 'Bulan Ini';
       document.getElementById('shStatDone').textContent = String(sum.terbeli);
-      document.getElementById('shStatNeed').textContent = sum.habis > 0 ? `${sum.belum} / ${sum.habis}` : String(sum.belum);
+      const belumCount = (sum.belum || 0) + (sum.troli || 0);
+      document.getElementById('shStatNeed').textContent = sum.habis > 0 ? `${belumCount} / ${sum.habis}` : String(belumCount);
       document.getElementById('shStatEst').textContent = rpM(sum.estimasiSisa);
+
+      const chipTroli = document.getElementById('chipTroli');
+      if (chipTroli) chipTroli.textContent = sum.troli > 0 ? `Di Troli (${sum.troli})` : 'Di Troli';
+
+      // Tampilkan Banner Troli jika ada barang yang sudah dimasukkan ke troli
+      const tBanner = document.getElementById('troliBanner');
+      if (sum.troli > 0) {
+        tBanner.style.display = 'block';
+        document.getElementById('troliTitle').textContent = `Di Troli: ${sum.troli} barang${sum.estimasiTroli > 0 ? ' • Est. ' + rpM(sum.estimasiTroli) : ''}`;
+        document.getElementById('troliSub').textContent = 'Siap dibayar di kasir • otomatis tercentang saat upload struk';
+      } else {
+        tBanner.style.display = 'none';
+      }
 
       const pct = sum.total > 0 ? Math.round((sum.terbeli / sum.total) * 100) : 0;
       document.getElementById('shProgressPct').textContent = `${pct}% (${sum.terbeli}/${sum.total})`;
       document.getElementById('shProgressBar').style.width = pct + '%';
       document.getElementById('shProgressBar').style.background = pct >= 100 ? 'var(--green)' : 'var(--accent)';
-      document.getElementById('shProgressLabel').textContent = sum.habis > 0 ? `${sum.habis} barang ditandai habis — siap dicek di struk berikutnya` : 'Progress pemenuhan bulan ini';
+      document.getElementById('shProgressLabel').textContent = sum.troli > 0
+        ? `${sum.troli} barang sudah di troli • sisa ${sum.belum + sum.habis} lagi yang perlu diambil`
+        : (sum.habis > 0 ? `${sum.habis} barang ditandai habis — siap dicek di struk berikutnya` : 'Progress pemenuhan bulan ini');
 
       const q = (document.getElementById('shopSearch').value || '').toLowerCase().trim();
       const filtered = list.filter(it => (SHOP_FILTER === 'Semua' || it.status === SHOP_FILTER) && (!q || `${it.nama} ${it.keywords} ${it.kategori} ${it.infoPembelian}`.toLowerCase().includes(q)));
@@ -2312,15 +2360,29 @@
       }
 
       el.innerHTML = filtered.map(it => {
-        const isDone = it.status === 'Terbeli', isHabis = it.status === 'Habis';
-        const cardCls = isDone ? 'done' : (isHabis ? 'habis' : 'belum');
+        const isDone = it.status === 'Terbeli', isHabis = it.status === 'Habis', isTroli = it.status === 'Troli';
+        const cardCls = isDone ? 'done' : (isTroli ? 'troli' : (isHabis ? 'habis' : 'belum'));
         const badgeHtml = isDone
           ? '<span class="badge badge-green"><span class="dot dot-green"></span>Terbeli</span>'
-          : (isHabis ? '<span class="badge badge-amber"><span class="dot dot-amber"></span>Habis</span>' : '<span class="badge badge-red"><span class="dot dot-red"></span>Belum</span>');
+          : (isTroli
+            ? '<span class="badge badge-blue"><span class="dot dot-blue"></span>Di Troli</span>'
+            : (isHabis ? '<span class="badge badge-amber"><span class="dot dot-amber"></span>Habis</span>' : '<span class="badge badge-red"><span class="dot dot-red"></span>Belum</span>'));
         const estTxt = it.estimasiHarga > 0 ? ` &bull; Est. ${rpM(it.estimasiHarga * it.targetQty)}` : '';
-        const actionBtn = isDone
-          ? `<button class="btn btn-sm btn-warn" onclick="setShopStatus('${escJs(it.id)}', 'Habis')">Habis</button>`
-          : `<button class="btn btn-sm btn-green" onclick="setShopStatus('${escJs(it.id)}', 'Terbeli')">Terbeli</button>`;
+
+        let actionBtns = '';
+        if (isDone) {
+          actionBtns = `<button class="btn btn-sm btn-warn" onclick="setShopStatus('${escJs(it.id)}', 'Habis')">Habis</button>`;
+        } else if (isTroli) {
+          actionBtns = `<button class="btn btn-sm btn-green" onclick="setShopStatus('${escJs(it.id)}', 'Terbeli')">Terbeli</button><button class="btn btn-sm btn-ghost" onclick="setShopStatus('${escJs(it.id)}', 'Belum')" title="Keluarkan dari troli">Batal</button>`;
+        } else {
+          actionBtns = `<button class="btn btn-sm btn-blue" onclick="setShopStatus('${escJs(it.id)}', 'Troli')">+ Troli</button><button class="btn btn-sm btn-green" onclick="setShopStatus('${escJs(it.id)}', 'Terbeli')" title="Tandai langsung terbeli">✓</button>`;
+        }
+
+        let subLine = `Belum diambil${estTxt}`;
+        if (isDone && it.infoPembelian) subLine = `${esc(it.infoPembelian)} (${esc(it.terakhirDibeli)})`;
+        else if (isTroli) subLine = `Sudah di troli — siap dibayar${estTxt}`;
+        else if (isHabis) subLine = `Habis &bull; terakhir ${esc(it.terakhirDibeli)}${estTxt}`;
+
         return `
           <div class="shop-card ${cardCls}">
             <div class="row-between" style="align-items:flex-start;">
@@ -2331,18 +2393,38 @@
                   <span class="badge">${esc(it.kategori)}</span>
                   <span class="badge num">${it.targetQty}x${it.rutin ? ' &bull; Rutin' : ''}</span>
                 </div>
-                <div class="item-sub" style="margin-top:5px;">
-                  ${isDone && it.infoPembelian ? `${esc(it.infoPembelian)} (${esc(it.terakhirDibeli)})` : (isHabis ? `Habis &bull; terakhir ${esc(it.terakhirDibeli)}${estTxt}` : `Menunggu struk${estTxt}`)}
-                </div>
+                <div class="item-sub" style="margin-top:5px;">${subLine}</div>
               </div>
-              <div class="row-flex" style="flex-shrink:0; gap:4px;">
-                ${actionBtn}
+              <div class="row-flex" style="flex-shrink:0; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+                ${actionBtns}
                 <button class="del-btn" onclick="openEditShopModal('${escJs(it.id)}')" title="Edit">${SVG_EDIT}</button>
                 <button class="del-btn" onclick="confirmDeleteShop('${escJs(it.id)}', '${escJs(it.nama)}')" title="Hapus">${SVG_TRASH}</button>
               </div>
             </div>
           </div>`;
       }).join('');
+    }
+
+    function confirmCheckoutTroli() {
+      const cnt = (DATA.shoppingSummary && DATA.shoppingSummary.troli) || 0;
+      if (!cnt) return;
+      askConfirm(`Tandai semua ${cnt} barang di troli sebagai Sudah Terbeli? (Kalau kamu mau upload struk ke Telegram, tidak perlu klik ini — bot akan mencentang otomatis).`, () => {
+        setSyncing(true);
+        callApi('apiCheckoutTroli', {}).then(res => {
+          setSyncing(false); applyServerData(res.data); showToast(`${res.count || 0} barang di troli ditandai Terbeli`);
+        }).catch(err => { setSyncing(false); showToast('Gagal: ' + (err.message || err)); });
+      });
+    }
+
+    function confirmClearTroli() {
+      const cnt = (DATA.shoppingSummary && DATA.shoppingSummary.troli) || 0;
+      if (!cnt) return;
+      askConfirm(`Keluarkan semua ${cnt} barang dari troli kembali ke Belum Terbeli?`, () => {
+        setSyncing(true);
+        callApi('apiClearTroli', {}).then(res => {
+          setSyncing(false); applyServerData(res.data); showToast('Troli dikosongkan');
+        }).catch(err => { setSyncing(false); showToast('Gagal: ' + (err.message || err)); });
+      });
     }
 
     function openAddShopModal() {
@@ -2382,11 +2464,24 @@
     function setShopStatus(id, newStatus) {
       // Optimistic UI: langsung ubah tampilan dalam 0ms agar super responsif!
       const localIt = (DATA.shoppingList || []).find(x => x.id === id);
-      if (localIt) { localIt.status = newStatus; renderShoppingList(); }
+      if (localIt) {
+        localIt.status = newStatus;
+        // Hitung ulang ringkasan lokal instan untuk Optimistic UI troli
+        if (DATA.shoppingSummary) {
+          const all = DATA.shoppingList || [];
+          DATA.shoppingSummary.terbeli = all.filter(x => x.status === 'Terbeli').length;
+          DATA.shoppingSummary.troli = all.filter(x => x.status === 'Troli').length;
+          DATA.shoppingSummary.habis = all.filter(x => x.status === 'Habis').length;
+          DATA.shoppingSummary.belum = all.filter(x => x.status === 'Belum').length;
+          DATA.shoppingSummary.estimasiTroli = all.filter(x => x.status === 'Troli').reduce((a, b) => a + (b.estimasiHarga * b.targetQty), 0);
+        }
+        renderShoppingList();
+      }
       setSyncing(true);
       callApi('apiSetShoppingStatus', { id, status: newStatus }).then(res => {
         setSyncing(false); applyServerData(res.data);
-        showToast(newStatus === 'Habis' ? 'Ditandai habis — dipantau di struk berikutnya' : 'Ditandai terbeli');
+        const msgMap = { Troli: 'Masuk troli — siap dibayar', Habis: 'Ditandai habis — dipantau di struk berikutnya', Terbeli: 'Ditandai sudah terbeli', Belum: 'Dikeluarkan dari troli' };
+        showToast(msgMap[newStatus] || 'Status diperbarui');
       }).catch(err => { setSyncing(false); showToast('Gagal: ' + (err.message || err)); refreshData(); });
     }
     function confirmDeleteShop(id, nama) {
@@ -2593,6 +2688,24 @@
       });
     }
 
+    function formatIsoToIndo(iso) {
+      const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return '';
+      const bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${Number(m[3])} ${bln[Math.max(0, Math.min(11, Number(m[2]) - 1))]} ${m[1]}`;
+    }
+
+    function syncDueDayFromDate() {
+      const val = document.getElementById('hDueDate').value;
+      const hint = document.getElementById('hDueHint');
+      if (val) {
+        const d = Number(val.slice(8, 10));
+        hint.textContent = `Jatuh tempo: ${formatIsoToIndo(val)} (otomatis tiap tgl ${d} • pengingat H-3 & Hari H).`;
+      } else {
+        hint.textContent = 'Pilih tanggal, bulan, dan tahun jatuh tempo.';
+      }
+    }
+
     function renderHutang() {
       let totH = 0, totP = 0;
       DATA.hutang.filter(h => h.status === 'Aktif').forEach(h => { if (h.tipe === 'Piutang') totP += h.sisa; else totH += h.sisa; });
@@ -2607,12 +2720,22 @@
         const cardCls = h.isBilling ? 'bill-card' : (h.isAutoCC ? 'cc-auto' : '');
         const badgeTxt = h.isBilling ? 'Billing PDF' : (h.isAutoCC ? 'Auto-Sinkron' : h.tipe);
         const badgeCls = h.tipe === 'Piutang' ? 'badge-green' : (h.isAutoCC ? 'badge-amber' : 'badge-red');
+
+        const dueBadgeCls = lunas ? 'badge-green' : ((h.dueState === 'overdue' || h.dueState === 'today') ? 'badge-red' : (h.dueState === 'soon' ? 'badge-amber' : ''));
+        const dueText = lunas
+          ? `Lunas (${esc(h.nextDueLabel || ('Tgl ' + h.dueDay))})`
+          : `Tempo: ${esc(h.nextDueLabel || ('Tgl ' + h.dueDay))} &bull; ${esc(h.countdownLabel || '')}`;
+
         return `
           <div class="sub-card ${cardCls}">
             <div class="row-between" style="align-items:flex-start;">
               <div style="min-width:0; flex:1;">
                 <div style="font-size:13.5px; font-weight:600; word-break:break-word;">${esc(h.pihak)} <span class="badge ${badgeCls}">${esc(badgeTxt)}</span></div>
-                <div class="item-sub num">Sisa <strong>${rpM(h.sisa)}</strong> dari ${rpM(h.total)} &bull; Tempo tgl ${h.dueDay}</div>
+                <div class="item-sub num">Sisa <strong>${rpM(h.sisa)}</strong> dari ${rpM(h.total)}</div>
+                <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                  <span class="badge ${dueBadgeCls}">${dueText}</span>
+                  ${!h.isBilling ? `<span class="badge">Tiap tgl ${h.dueDay}</span>` : ''}
+                </div>
               </div>
               <div class="row-flex" style="gap:4px;">
                 ${!lunas ? `<button class="btn btn-sm" onclick="openBayarHutang('${escJs(h.id)}')">Bayar</button>` : '<span class="badge badge-green">Lunas</span>'}
@@ -2635,9 +2758,13 @@
       document.getElementById('hFullFields').style.display = 'block'; document.getElementById('hAmountFields').style.display = 'block';
       document.getElementById('hSisaWrap').style.display = 'none'; document.getElementById('hStatusWrap').style.display = 'none';
       document.getElementById('hTipe').value = 'Cicilan / Paylater'; document.getElementById('hPihak').value = '';
-      document.getElementById('hTotal').value = ''; document.getElementById('hCicilan').value = ''; document.getElementById('hDue').value = '25';
+      document.getElementById('hTotal').value = ''; document.getElementById('hCicilan').value = '';
+      const defDate = new Date(); defDate.setDate(defDate.getDate() + 14);
+      document.getElementById('hDueDate').value = defDate.toISOString().slice(0, 10);
+      syncDueDayFromDate();
       document.getElementById('hSubmitBtn').textContent = 'Simpan'; openModal('modalHutang');
     }
+
     function openEditHutangModal(id) {
       const h = DATA.hutang.find(x => x.id === id); if (!h) return;
       activeEditHutangId = h.id;
@@ -2648,20 +2775,26 @@
       document.getElementById('hStatusWrap').style.display = h.isAutoCC ? 'none' : 'block';
       document.getElementById('hTipe').value = h.tipe; document.getElementById('hPihak').value = h.pihak;
       setRpVal('hTotal', h.total); setRpVal('hSisa', h.sisa); setRpVal('hCicilan', h.cicilan);
-      document.getElementById('hDue').value = h.dueDay; document.getElementById('hStatus').value = h.status;
+      document.getElementById('hDueDate').value = h.nextDueDate || h.dueDate || new Date().toISOString().slice(0, 10);
+      syncDueDayFromDate();
+      document.getElementById('hStatus').value = h.status;
       document.getElementById('hCatatan').value = h.catatan || '';
       document.getElementById('hSubmitBtn').textContent = 'Simpan Perubahan'; openModal('modalHutang');
     }
+
     function submitHutang() {
       const pihak = document.getElementById('hPihak').value.trim();
       const isAuto = activeEditHutangId.startsWith('AUTO-') || activeEditHutangId === 'CC-AUTO';
       const total = getRpVal('hTotal');
+      const dueDate = document.getElementById('hDueDate').value;
       if (!pihak || (!isAuto && !total)) return showToast('Isi nama dan nominal');
+      if (!dueDate) return showToast('Pilih tanggal jatuh tempo');
+      const dueDay = Number(dueDate.slice(8, 10)) || 1;
       closeModal('modalHutang'); setSyncing(true);
       const act = !activeEditHutangId ? 'apiSaveHutang' : 'apiEditHutang';
       const obj = !activeEditHutangId
-        ? { tipe: document.getElementById('hTipe').value, pihak, total, cicilan: getRpVal('hCicilan'), dueDay: Number(document.getElementById('hDue').value) || 1 }
-        : { id: activeEditHutangId, tipe: document.getElementById('hTipe').value, pihak, total, sisa: getRpVal('hSisa'), cicilan: getRpVal('hCicilan'), dueDay: Number(document.getElementById('hDue').value) || 1, status: document.getElementById('hStatus').value, catatan: document.getElementById('hCatatan').value };
+        ? { tipe: document.getElementById('hTipe').value, pihak, total, cicilan: getRpVal('hCicilan'), dueDay, dueDate }
+        : { id: activeEditHutangId, tipe: document.getElementById('hTipe').value, pihak, total, sisa: getRpVal('hSisa'), cicilan: getRpVal('hCicilan'), dueDay, dueDate, status: document.getElementById('hStatus').value, catatan: document.getElementById('hCatatan').value };
       callApi(act, { obj }).then(res => {
         setSyncing(false); applyServerData(res.data); showToast('Data cicilan tersimpan');
       }).catch(err => { setSyncing(false); showToast('Gagal: ' + (err.message || err)); });
@@ -2693,33 +2826,88 @@
       });
     }
 
+    function updateRoutineDateHint() {
+      const val = document.getElementById('rNextDate').value;
+      const hint = document.getElementById('rDateHint');
+      if (!val) {
+        hint.textContent = 'Pilih tanggal, bulan, dan tahun eksekusi berikutnya.';
+        return;
+      }
+      const rawDay = Number(val.slice(8, 10)) || 1;
+      const clampedDay = Math.min(28, Math.max(1, rawDay));
+      const extraNote = rawDay > 28 ? ' (disesuaikan ke tgl 28 agar aman di bulan Februari)' : '';
+      hint.textContent = `Eksekusi rutin tiap tanggal ${clampedDay}${extraNote} • Berikutnya: ${formatIsoToIndo(val)}.`;
+    }
+
     function renderBerulang() {
       const el = document.getElementById('berulangList');
       const totRutin = DATA.berulang.filter(b => b.aktif && b.tipe === 'Pengeluaran').reduce((a, b) => a + b.nominal, 0);
       document.getElementById('berulangSummary').innerHTML = `Total rutin aktif: <strong class="num" style="color:var(--text);">${rpM(totRutin)}/bln</strong> &bull; Eksekusi otomatis jam 08:00 WIB.`;
       if (!DATA.berulang.length) { el.innerHTML = '<div class="empty-box">Belum ada jadwal transaksi rutin.</div>'; return; }
-      el.innerHTML = DATA.berulang.map(b => `<div class="list-item"><div style="min-width:0; flex:1;"><div class="item-title">${esc(b.keterangan)} <span class="badge">Tgl ${b.tglExec}</span></div><div class="item-sub num">${esc(b.tipe)} &bull; <strong>${rpM(b.nominal)}</strong> via ${esc(b.dompet)} &bull; Terakhir: ${esc(b.lastRun)}</div></div><div class="row-flex" style="gap:4px;"><button class="btn btn-sm ${b.aktif ? 'btn-green' : 'btn-ghost'}" onclick="toggleBerulang('${escJs(b.id)}')">${b.aktif ? 'Aktif' : 'Mati'}</button><button class="del-btn" onclick="openEditBerulangModal('${escJs(b.id)}')">${SVG_EDIT}</button><button class="del-btn" onclick="confirmDeleteBerulang('${escJs(b.id)}', '${escJs(b.keterangan)}')">${SVG_TRASH}</button></div></div>`).join('');
+      el.innerHTML = DATA.berulang.map(b => {
+        const nextBadgeCls = !b.aktif ? '' : (b.diffDays === 0 ? 'badge-red' : (b.diffDays <= 3 ? 'badge-amber' : 'badge-blue'));
+        const nextLabel = b.aktif ? `Berikutnya: ${esc(b.nextExecLabel)} &bull; ${esc(b.countdownLabel)}` : 'Jadwal Nonaktif';
+        return `
+          <div class="sub-card">
+            <div class="row-between" style="align-items:flex-start;">
+              <div style="min-width:0; flex:1;">
+                <div class="item-title">${esc(b.keterangan)}</div>
+                <div class="item-sub num">${esc(b.tipe)} &bull; <strong>${rpM(b.nominal)}</strong> via ${esc(b.dompet)}</div>
+                <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                  <span class="badge ${nextBadgeCls}">${nextLabel}</span>
+                  <span class="badge">Tiap tgl ${b.tglExec}</span>
+                </div>
+                <div class="item-sub" style="margin-top:4px;">Terakhir jalan: ${esc(b.lastRunLabel || b.lastRun || 'Belum pernah')}</div>
+              </div>
+              <div class="row-flex" style="gap:4px;">
+                <button class="btn btn-sm ${b.aktif ? 'btn-green' : 'btn-ghost'}" onclick="toggleBerulang('${escJs(b.id)}')">${b.aktif ? 'Aktif' : 'Mati'}</button>
+                <button class="del-btn" onclick="openEditBerulangModal('${escJs(b.id)}')">${SVG_EDIT}</button>
+                <button class="del-btn" onclick="confirmDeleteBerulang('${escJs(b.id)}', '${escJs(b.keterangan)}')">${SVG_TRASH}</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
     }
+
     function openAddBerulangModal() {
       activeEditBerulangId = ''; document.getElementById('rModalTitle').textContent = 'Tambah Jadwal Rutin';
       document.getElementById('rTipe').value = 'Pengeluaran'; document.getElementById('rKet').value = ''; document.getElementById('rNominal').value = '';
-      document.getElementById('rTgl').value = '1'; document.getElementById('rSubmitBtn').textContent = 'Simpan Jadwal';
+      const now = new Date();
+      const next1st = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const y = next1st.getFullYear(), m = String(next1st.getMonth() + 1).padStart(2, '0');
+      document.getElementById('rNextDate').value = `${y}-${m}-01`;
+      updateRoutineDateHint();
+      document.getElementById('rSubmitBtn').textContent = 'Simpan Jadwal';
       openModal('modalBerulang');
     }
+
     function openEditBerulangModal(id) {
       const b = DATA.berulang.find(x => x.id === id); if (!b) return;
       activeEditBerulangId = b.id; document.getElementById('rModalTitle').textContent = 'Edit Jadwal Rutin';
       document.getElementById('rTipe').value = b.tipe; document.getElementById('rKet').value = b.keterangan;
-      setRpVal('rNominal', b.nominal); document.getElementById('rTgl').value = b.tglExec;
+      setRpVal('rNominal', b.nominal);
+      if (b.nextExecDate) {
+        document.getElementById('rNextDate').value = b.nextExecDate;
+      } else {
+        const now = new Date();
+        const dd = String(Math.min(28, Math.max(1, b.tglExec || 1))).padStart(2, '0');
+        const nextMo = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        document.getElementById('rNextDate').value = `${nextMo.getFullYear()}-${String(nextMo.getMonth() + 1).padStart(2, '0')}-${dd}`;
+      }
+      updateRoutineDateHint();
       document.getElementById('rKategori').value = b.kategori; document.getElementById('rDompet').value = b.dompet;
       document.getElementById('rSubmitBtn').textContent = 'Simpan Perubahan'; openModal('modalBerulang');
     }
+
     function submitBerulang() {
       const ket = document.getElementById('rKet').value.trim(), nom = getRpVal('rNominal');
+      const nextDate = document.getElementById('rNextDate').value;
       if (!ket || !nom) return showToast('Isi keterangan dan nominal');
+      if (!nextDate) return showToast('Pilih tanggal eksekusi berikutnya');
+      const tglExec = Math.min(28, Math.max(1, Number(nextDate.slice(8, 10)) || 1));
       closeModal('modalBerulang'); setSyncing(true);
       const act = !activeEditBerulangId ? 'apiSaveBerulang' : 'apiEditBerulang';
-      const obj = { id: activeEditBerulangId, tipe: document.getElementById('rTipe').value, keterangan: ket, nominal: nom, tglExec: Number(document.getElementById('rTgl').value) || 1, kategori: document.getElementById('rKategori').value, dompet: document.getElementById('rDompet').value };
+      const obj = { id: activeEditBerulangId, tipe: document.getElementById('rTipe').value, keterangan: ket, nominal: nom, tglExec, nextDate, kategori: document.getElementById('rKategori').value, dompet: document.getElementById('rDompet').value };
       callApi(act, { obj }).then(res => {
         setSyncing(false); applyServerData(res.data); showToast('Jadwal rutin tersimpan');
       }).catch(err => { setSyncing(false); showToast('Gagal: ' + (err.message || err)); });
