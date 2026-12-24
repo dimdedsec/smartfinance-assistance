@@ -282,6 +282,32 @@
       flex-shrink: 0;
     }
     .del-btn:hover { background: var(--surface-3); color: var(--text); }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .back-btn:hover { background: var(--surface-3); }
+    .shop-card.clickable { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .shop-card.clickable:hover { border-color: var(--accent); }
+    .prod-tag {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-2);
+      margin-top: 5px;
+      word-break: break-word;
+    }
 
     /* Topbar */
     .topbar {
@@ -1277,7 +1303,7 @@
   <!-- MODAL PENGATURAN (TEMA & BACKEND) -->
   <div class="modal-bg" id="modalSettings" onclick="if(event.target===this) closeModal('modalSettings')">
     <div class="modal">
-      <div class="card-header"><div class="card-title">Pengaturan</div><button class="del-btn" onclick="closeModal('modalSettings')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title">Pengaturan</div><button class="del-btn" onclick="closeModal('modalSettings')">✕</button></div>
       <label class="flabel">Tampilan Tema</label>
       <div class="theme-grid">
         <button class="theme-opt" id="thOpt-auto" onclick="setThemeMode('auto')">
@@ -1316,17 +1342,39 @@
   </div>
 
   <!-- MODAL DETAIL TRANSAKSI -->
-  <div class="modal-bg" id="modalDetailTrx" onclick="if(event.target===this) closeModal('modalDetailTrx')">
+  <div class="modal-bg" id="modalDetailTrx" onclick="if(event.target===this) goBackModal()">
     <div class="modal">
-      <div class="card-header"><div class="card-title">Detail Transaksi</div><button class="del-btn" onclick="closeModal('modalDetailTrx')">✕</button></div>
+      <div class="card-header">
+        <button class="back-btn" onclick="goBackModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          Kembali
+        </button>
+        <div class="card-title">Detail Transaksi</div>
+        <button class="del-btn" onclick="closeAllModals()" title="Tutup">✕</button>
+      </div>
       <div id="detailTrxBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL ITEM LIST BELANJA -->
+  <div class="modal-bg" id="modalDetailShop" onclick="if(event.target===this) goBackModal()">
+    <div class="modal">
+      <div class="card-header">
+        <button class="back-btn" onclick="goBackModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          Kembali
+        </button>
+        <div class="card-title">Detail Barang</div>
+        <button class="del-btn" onclick="closeAllModals()" title="Tutup">✕</button>
+      </div>
+      <div id="detailShopBody"></div>
     </div>
   </div>
 
   <!-- MODAL CATAT TRANSAKSI -->
   <div class="modal-bg" id="modalTrx" onclick="if(event.target===this) closeModal('modalTrx')">
     <div class="modal">
-      <div class="card-header"><div class="card-title">Catat Transaksi</div><button class="del-btn" onclick="closeModal('modalTrx')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title">Catat Transaksi</div><button class="del-btn" onclick="closeModal('modalTrx')">✕</button></div>
       <label class="flabel">Tipe Transaksi</label>
       <select id="tTipe" onchange="populateKategoriSelect()">
         <option value="Pengeluaran">Pengeluaran</option>
@@ -1359,7 +1407,7 @@
   <!-- MODAL DOMPET -->
   <div class="modal-bg" id="modalDompet" onclick="if(event.target===this) closeModal('modalDompet')">
     <div class="modal">
-      <div class="card-header"><div class="card-title" id="dModalTitle">Kelola Dompet</div><button class="del-btn" onclick="closeModal('modalDompet')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title" id="dModalTitle">Kelola Dompet</div><button class="del-btn" onclick="closeModal('modalDompet')">✕</button></div>
       <p class="item-sub" id="dModalHint" style="margin-bottom:12px;"></p>
       <label class="flabel">Nama Bank / Dompet</label>
       <input type="text" id="dNama" placeholder="Mis: BCA, Jenius, Cash Mina, CC Jenius" />
@@ -1382,7 +1430,7 @@
   <!-- MODAL HUTANG & CICILAN -->
   <div class="modal-bg" id="modalHutang" onclick="if(event.target===this) closeModal('modalHutang')">
     <div class="modal">
-      <div class="card-header"><div class="card-title" id="hModalTitle">Tambah Cicilan</div><button class="del-btn" onclick="closeModal('modalHutang')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title" id="hModalTitle">Tambah Cicilan</div><button class="del-btn" onclick="closeModal('modalHutang')">✕</button></div>
       <div id="hFullFields">
         <label class="flabel">Jenis</label>
         <select id="hTipe"><option value="Cicilan CC">Cicilan CC</option><option value="Tagihan Paylater">Tagihan Paylater</option><option value="Cicilan / Paylater">Cicilan / Paylater</option><option value="Hutang">Hutang</option><option value="Piutang">Piutang</option></select>
@@ -1415,7 +1463,7 @@
   <!-- MODAL BAYAR CICILAN -->
   <div class="modal-bg" id="modalBayarHutang" onclick="if(event.target===this) closeModal('modalBayarHutang')">
     <div class="modal">
-      <div class="card-header"><div class="card-title" id="bhTitle">Bayar Tagihan</div><button class="del-btn" onclick="closeModal('modalBayarHutang')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title" id="bhTitle">Bayar Tagihan</div><button class="del-btn" onclick="closeModal('modalBayarHutang')">✕</button></div>
       <p class="item-sub" id="bhNote" style="margin-bottom:10px;"></p>
       <label class="flabel">Nominal Pembayaran (Rp)</label>
       <input type="text" inputmode="numeric" data-rupiah="1" id="bhAmount" placeholder="0" />
@@ -1428,7 +1476,7 @@
   <!-- MODAL TRANSAKSI BERULANG -->
   <div class="modal-bg" id="modalBerulang" onclick="if(event.target===this) closeModal('modalBerulang')">
     <div class="modal">
-      <div class="card-header"><div class="card-title" id="rModalTitle">Jadwal Rutin Bulanan</div><button class="del-btn" onclick="closeModal('modalBerulang')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title" id="rModalTitle">Jadwal Rutin Bulanan</div><button class="del-btn" onclick="closeModal('modalBerulang')">✕</button></div>
       <label class="flabel">Tipe</label>
       <select id="rTipe"><option value="Pengeluaran">Pengeluaran</option><option value="Pemasukan">Pemasukan</option></select>
       <label class="flabel">Keterangan</label>
@@ -1449,7 +1497,7 @@
   <!-- MODAL BUDGET -->
   <div class="modal-bg" id="modalBudget" onclick="if(event.target===this) closeModal('modalBudget')">
     <div class="modal">
-      <div class="card-header"><div class="card-title">Atur Limit Budget</div><button class="del-btn" onclick="closeModal('modalBudget')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title">Atur Limit Budget</div><button class="del-btn" onclick="closeModal('modalBudget')">✕</button></div>
       <label class="flabel">Kategori</label>
       <select id="bKategori"></select>
       <label class="flabel">Limit Bulanan (Rp — isi 0 untuk nonaktif)</label>
@@ -1461,7 +1509,7 @@
   <!-- MODAL GOAL -->
   <div class="modal-bg" id="modalGoal" onclick="if(event.target===this) closeModal('modalGoal')">
     <div class="modal">
-      <div class="card-header"><div class="card-title">Tambah Target Keuangan</div><button class="del-btn" onclick="closeModal('modalGoal')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title">Tambah Target Keuangan</div><button class="del-btn" onclick="closeModal('modalGoal')">✕</button></div>
       <label class="flabel">Nama Target</label>
       <input type="text" id="gNama" placeholder="Mis: Dana Darurat / THR Lebaran" />
       <label class="flabel">Kategori</label>
@@ -1479,7 +1527,7 @@
   <!-- MODAL TOPUP GOAL -->
   <div class="modal-bg" id="modalTopupGoal" onclick="if(event.target===this) closeModal('modalTopupGoal')">
     <div class="modal">
-      <div class="card-header"><div class="card-title" id="tgTitle">Tambah Tabungan</div><button class="del-btn" onclick="closeModal('modalTopupGoal')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title" id="tgTitle">Tambah Tabungan</div><button class="del-btn" onclick="closeModal('modalTopupGoal')">✕</button></div>
       <label class="flabel">Nominal Tambahan (Rp)</label>
       <input type="text" inputmode="numeric" data-rupiah="1" id="tgAmount" placeholder="0" />
       <button class="btn" onclick="submitTopupGoal()">Tambahkan</button>
@@ -1489,7 +1537,7 @@
   <!-- MODAL ITEM BELANJA MANUAL / EDIT -->
   <div class="modal-bg" id="modalShopItem" onclick="if(event.target===this) closeModal('modalShopItem')">
     <div class="modal">
-      <div class="card-header"><div class="card-title" id="shModalTitle">Tambah Item Belanja</div><button class="del-btn" onclick="closeModal('modalShopItem')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title" id="shModalTitle">Tambah Item Belanja</div><button class="del-btn" onclick="closeModal('modalShopItem')">✕</button></div>
       <label class="flabel">Nama Barang</label>
       <input type="text" id="shNama" placeholder="Mis: Pampers, Minyak Telon, Kecap Bango" />
       <label class="flabel">Kata Kunci Pencocokan Struk (Opsional)</label>
@@ -1527,7 +1575,7 @@
   <!-- MODAL BULK AI BELANJA -->
   <div class="modal-bg" id="modalShopBulk" onclick="if(event.target===this) closeModal('modalShopBulk')">
     <div class="modal">
-      <div class="card-header"><div class="card-title">Tambah Bulk List Belanja (AI)</div><button class="del-btn" onclick="closeModal('modalShopBulk')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title">Tambah Bulk List Belanja (AI)</div><button class="del-btn" onclick="closeModal('modalShopBulk')">✕</button></div>
       <p class="item-sub" style="margin-bottom:10px;">Tempel banyak barang sekaligus. AI otomatis memberi kategori, sinonim merek, dan menyeleksi barang yang sudah terbeli bulan ini.</p>
       <textarea id="bulkShopText" rows="8" placeholder="1. Pampers&#10;2. Minyak telon&#10;3. Sabun cuci baju&#10;4. Beras" style="resize:vertical; line-height:1.5;"></textarea>
       <button class="btn" id="btnBulkShopSubmit" onclick="submitBulkShopAI()">Proses &amp; Filter dengan AI</button>
@@ -1537,7 +1585,7 @@
   <!-- MODAL IMPOR DARI DATABASE STRUK -->
   <div class="modal-bg" id="modalShopImport" onclick="if(event.target===this) closeModal('modalShopImport')">
     <div class="modal">
-      <div class="card-header"><div class="card-title">Ambil dari Database Struk</div><button class="del-btn" onclick="closeModal('modalShopImport')">✕</button></div>
+      <div class="card-header"><button class="back-btn" onclick="goBackModal()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> Kembali</button><div class="card-title">Ambil dari Database Struk</div><button class="del-btn" onclick="closeModal('modalShopImport')">✕</button></div>
       <p class="item-sub" style="margin-bottom:10px;">Centang barang dari riwayat struk untuk dimasukkan ke List Belanja Bulanan.</p>
       <input type="text" id="importSearch" placeholder="Cari barang atau nama toko..." oninput="renderImportShopList()" />
       <div id="importShopList" style="max-height:300px; overflow-y:auto; margin-bottom:12px;"></div>
@@ -2016,8 +2064,77 @@
     }
     function goToCicilanTab() { switchTab('kelola', document.getElementById('nav-kelola')); switchSubTab('cicilan', document.getElementById('subBtn-cicilan')); }
     function goToBelanjaTab() { switchTab('belanja', document.getElementById('nav-belanja')); switchBelanjaSub('list', document.getElementById('subBelanjaBtn-list')); }
-    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
-    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    const HARI_ID_UI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const BULAN_SHORT_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const BULAN_FULL_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    function fmtDateId(iso) {
+      const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return iso && iso !== '-' ? String(iso) : '-';
+      return `${Number(m[3])} ${BULAN_SHORT_ID[Math.max(0, Math.min(11, Number(m[2]) - 1))]} ${m[1]}`;
+    }
+
+    function fmtDateFullId(iso) {
+      const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return iso && iso !== '-' ? String(iso) : '-';
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return `${HARI_ID_UI[d.getDay()]}, ${d.getDate()} ${BULAN_FULL_ID[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    // Modal Navigation Stack + Dukungan Tombol Back HP (Android / Browser)
+    let MODAL_STACK = [];
+    function openModal(id, keepPrevInStack) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!keepPrevInStack && MODAL_STACK.length > 0 && id !== 'modalConfirm') {
+        const prevTop = MODAL_STACK[MODAL_STACK.length - 1];
+        if (prevTop !== id) {
+          const prevEl = document.getElementById(prevTop);
+          if (prevEl) prevEl.style.display = 'none';
+        }
+      }
+      el.style.display = 'flex';
+      if (MODAL_STACK[MODAL_STACK.length - 1] !== id) {
+        MODAL_STACK.push(id);
+        try { history.pushState({ modal: id }, ''); } catch (e) {}
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+      const idx = MODAL_STACK.lastIndexOf(id);
+      if (idx !== -1) MODAL_STACK.splice(idx, 1);
+      if (MODAL_STACK.length > 0) {
+        const prev = document.getElementById(MODAL_STACK[MODAL_STACK.length - 1]);
+        if (prev) prev.style.display = 'flex';
+      }
+    }
+
+    function goBackModal() {
+      if (MODAL_STACK.length === 0) return;
+      const topId = MODAL_STACK.pop();
+      const topEl = document.getElementById(topId);
+      if (topEl) topEl.style.display = 'none';
+      if (MODAL_STACK.length > 0) {
+        const prevEl = document.getElementById(MODAL_STACK[MODAL_STACK.length - 1]);
+        if (prevEl) prevEl.style.display = 'flex';
+      }
+    }
+
+    function closeAllModals() {
+      while (MODAL_STACK.length > 0) {
+        const id = MODAL_STACK.pop();
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      }
+    }
+
+    window.addEventListener('popstate', () => {
+      if (MODAL_STACK.length > 0) {
+        goBackModal();
+      }
+    });
 
     function updateEyeIcons() {
       const svg = HIDE_BALANCE ? SVG_EYE_OFF : SVG_EYE_OPEN;
@@ -2259,7 +2376,7 @@
               <div class="trx-ico">${getTrxIconSvg(t)}</div>
               <div style="min-width:0; flex:1;">
                 <div class="item-title">${esc(t.toko)}</div>
-                <div class="item-sub">${esc(t.tanggal)} &bull; ${walletSub}${strukBadge}</div>
+                <div class="item-sub">${esc(fmtDateId(t.tanggal))} &bull; ${walletSub}${strukBadge}</div>
               </div>
             </div>
             <div class="item-right">
@@ -2278,7 +2395,7 @@
       let html = `<div style="text-align:center; padding:6px 0 14px; border-bottom:1px solid var(--border); margin-bottom:12px;">
         <div style="font-size:15.5px; font-weight:700;">${esc(t.toko)}</div>
         <div style="font-size:23px; font-weight:700; margin-top:4px;" class="num ${t.tipe === 'Pemasukan' ? 'text-green' : ((isPelunasan || isTransfer) ? 'text-blue' : 'text-red')}">${isTransfer ? '' : (t.tipe === 'Pemasukan' ? '+' : '-')}${rp(t.nominal)}</div>
-        <div class="item-sub" style="margin-top:4px;">${esc(t.tanggal)} &bull; ${esc(t.kategori)} &bull; ${isTransfer ? `${esc(t.dompet)} &rarr; ${esc(t.dompetTujuan || '?')}` : esc(t.dompet)}</div>
+        <div class="item-sub" style="margin-top:4px;">${esc(fmtDateFullId(t.tanggal))} &bull; ${esc(t.kategori)} &bull; ${isTransfer ? `${esc(t.dompet)} &rarr; ${esc(t.dompetTujuan || '?')}` : esc(t.dompet)}</div>
       </div>`;
 
       if (isTransfer) {
@@ -2371,20 +2488,36 @@
 
         let actionBtns = '';
         if (isDone) {
-          actionBtns = `<button class="btn btn-sm btn-warn" onclick="setShopStatus('${escJs(it.id)}', 'Habis')">Habis</button>`;
+          actionBtns = `<button class="btn btn-sm btn-warn" onclick="event.stopPropagation(); setShopStatus('${escJs(it.id)}', 'Habis')">Habis</button>`;
         } else if (isTroli) {
-          actionBtns = `<button class="btn btn-sm btn-green" onclick="setShopStatus('${escJs(it.id)}', 'Terbeli')">Terbeli</button><button class="btn btn-sm btn-ghost" onclick="setShopStatus('${escJs(it.id)}', 'Belum')" title="Keluarkan dari troli">Batal</button>`;
+          actionBtns = `<button class="btn btn-sm btn-green" onclick="event.stopPropagation(); setShopStatus('${escJs(it.id)}', 'Terbeli')">Terbeli</button><button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); setShopStatus('${escJs(it.id)}', 'Belum')" title="Keluarkan dari troli">Batal</button>`;
         } else {
-          actionBtns = `<button class="btn btn-sm btn-blue" onclick="setShopStatus('${escJs(it.id)}', 'Troli')">+ Troli</button><button class="btn btn-sm btn-green" onclick="setShopStatus('${escJs(it.id)}', 'Terbeli')" title="Tandai langsung terbeli">✓</button>`;
+          actionBtns = `<button class="btn btn-sm btn-blue" onclick="event.stopPropagation(); setShopStatus('${escJs(it.id)}', 'Troli')">+ Troli</button><button class="btn btn-sm btn-green" onclick="event.stopPropagation(); setShopStatus('${escJs(it.id)}', 'Terbeli')" title="Tandai langsung terbeli">✓</button>`;
         }
 
+        let prodHtml = '';
         let subLine = `Belum diambil${estTxt}`;
-        if (isDone && it.infoPembelian) subLine = `${esc(it.infoPembelian)} (${esc(it.terakhirDibeli)})`;
-        else if (isTroli) subLine = `Sudah di troli — siap dibayar${estTxt}`;
-        else if (isHabis) subLine = `Habis &bull; terakhir ${esc(it.terakhirDibeli)}${estTxt}`;
+        if (isDone) {
+          if (it.matchedProduct) {
+            prodHtml = `<div class="prod-tag">Produk: <strong>${esc(it.matchedProduct)}</strong></div>`;
+            const stStore = it.matchedStore || '-';
+            const stPrice = it.matchedSubtotal > 0 ? `${it.matchedQty || 1}x ${rpM(it.matchedSubtotal)}` : '';
+            const stDate = it.terakhirDibeli && it.terakhirDibeli !== '-' ? fmtDateId(it.terakhirDibeli) : '';
+            subLine = [stStore, stPrice, stDate].filter(Boolean).join(' &bull; ') + ' &bull; <span class="text-accent">Ketuk untuk detail</span>';
+          } else if (it.infoPembelian) {
+            const stDate = it.terakhirDibeli && it.terakhirDibeli !== '-' ? fmtDateId(it.terakhirDibeli) : '';
+            subLine = `${esc(it.infoPembelian)}${stDate ? ' &bull; ' + stDate : ''} &bull; <span class="text-accent">Detail</span>`;
+          } else {
+            subLine = `Terbeli (${fmtDateId(it.terakhirDibeli)})`;
+          }
+        } else if (isTroli) {
+          subLine = `Sudah di troli — siap dibayar${estTxt}`;
+        } else if (isHabis) {
+          subLine = `Habis &bull; terakhir ${fmtDateId(it.terakhirDibeli)}${estTxt}`;
+        }
 
         return `
-          <div class="shop-card ${cardCls}">
+          <div class="shop-card clickable ${cardCls}" onclick="openShopDetail('${escJs(it.id)}')">
             <div class="row-between" style="align-items:flex-start;">
               <div style="min-width:0; flex:1;">
                 <div class="shop-title ${isDone ? 'done-txt' : ''}">${esc(it.nama)}</div>
@@ -2393,16 +2526,99 @@
                   <span class="badge">${esc(it.kategori)}</span>
                   <span class="badge num">${it.targetQty}x${it.rutin ? ' &bull; Rutin' : ''}</span>
                 </div>
-                <div class="item-sub" style="margin-top:5px;">${subLine}</div>
+                ${prodHtml}
+                <div class="item-sub num" style="margin-top:4px;">${subLine}</div>
               </div>
               <div class="row-flex" style="flex-shrink:0; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
                 ${actionBtns}
-                <button class="del-btn" onclick="openEditShopModal('${escJs(it.id)}')" title="Edit">${SVG_EDIT}</button>
-                <button class="del-btn" onclick="confirmDeleteShop('${escJs(it.id)}', '${escJs(it.nama)}')" title="Hapus">${SVG_TRASH}</button>
+                <button class="del-btn" onclick="event.stopPropagation(); openEditShopModal('${escJs(it.id)}')" title="Edit">${SVG_EDIT}</button>
+                <button class="del-btn" onclick="event.stopPropagation(); confirmDeleteShop('${escJs(it.id)}', '${escJs(it.nama)}')" title="Hapus">${SVG_TRASH}</button>
               </div>
             </div>
           </div>`;
       }).join('');
+    }
+
+    function openShopDetail(id) {
+      const it = (DATA.shoppingList || []).find(x => x.id === id);
+      if (!it) return;
+
+      const isDone = it.status === 'Terbeli', isTroli = it.status === 'Troli', isHabis = it.status === 'Habis';
+      const badgeHtml = isDone
+        ? '<span class="badge badge-green"><span class="dot dot-green"></span>Sudah Terbeli</span>'
+        : (isTroli ? '<span class="badge badge-blue"><span class="dot dot-blue"></span>Di Troli</span>'
+          : (isHabis ? '<span class="badge badge-amber"><span class="dot dot-amber"></span>Habis • Beli Lagi</span>'
+            : '<span class="badge badge-red"><span class="dot dot-red"></span>Belum Terbeli</span>'));
+
+      let html = `
+        <div style="padding:4px 0 12px; border-bottom:1px solid var(--border); margin-bottom:12px;">
+          <div style="font-size:16.5px; font-weight:700;">${esc(it.nama)}</div>
+          <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+            ${badgeHtml}
+            <span class="badge">${esc(it.kategori)}</span>
+            <span class="badge">Target ${it.targetQty}x</span>
+            <span class="badge">${it.rutin ? 'Rutin Bulanan' : 'Sekali Beli'}</span>
+          </div>
+          ${it.keywords ? `<div class="item-sub" style="margin-top:8px;">Kata kunci: ${esc(it.keywords)}</div>` : ''}
+        </div>`;
+
+      // Blok Detail Produk yang Terbeli dari Struk
+      if (isDone) {
+        const prodTitle = it.matchedProduct || it.nama;
+        const unitP = it.matchedUnitPrice || (it.matchedQty > 0 ? Math.round(it.matchedSubtotal / it.matchedQty) : 0);
+        html += `
+          <div class="sub-card best" style="margin-bottom:12px;">
+            <div style="font-size:12px; font-weight:600; color:var(--green); margin-bottom:6px;">Produk Tercatat dari Struk</div>
+            <div style="font-size:14.5px; font-weight:700; margin-bottom:8px; word-break:break-word;">${esc(prodTitle)}</div>
+            <div class="list-item" style="padding:6px 0;"><span class="item-sub">Toko / Swalayan</span><strong>${esc(it.matchedStore || '-')}</strong></div>
+            <div class="list-item" style="padding:6px 0;"><span class="item-sub">Tanggal Beli</span><strong>${esc(fmtDateFullId(it.terakhirDibeli))}</strong></div>
+            ${it.matchedQty > 0 ? `<div class="list-item" style="padding:6px 0;"><span class="item-sub">Jumlah &amp; Harga/pcs</span><strong class="num">${it.matchedQty}x @ ${rp(unitP)}</strong></div>` : ''}
+            ${it.matchedDiscount > 0 ? `<div class="list-item" style="padding:6px 0;"><span class="item-sub">Diskon (Normal ${rp(it.matchedNormalPrice)}/pcs)</span><strong class="text-green num">Hemat ${rp(it.matchedDiscount)}</strong></div>` : ''}
+            ${it.matchedSubtotal > 0 ? `<div class="list-item" style="padding:6px 0;"><span class="item-sub">Subtotal Item</span><strong class="num" style="font-size:15px;">${rp(it.matchedSubtotal)}</strong></div>` : ''}
+            ${!it.matchedProduct && it.infoPembelian ? `<div class="item-sub" style="margin-top:6px;">Catatan lama: ${esc(it.infoPembelian)}<br>Ketuk <b>Sync AI</b> di halaman Belanja untuk memperbarui nama produk &amp; harga dari struk.</div>` : ''}
+          </div>`;
+
+        if (it.matchedTrxId && (DATA.transaksiTerbaru || []).some(t => t.id === it.matchedTrxId)) {
+          html += `<button class="btn btn-ghost" style="margin-bottom:8px;" onclick="openTrxDetail('${escJs(it.matchedTrxId)}')">Lihat Struk Transaksi Lengkap</button>`;
+        }
+        if (safeTgUrl(it.matchedArchiveUrl)) {
+          html += `<a href="${safeTgUrl(it.matchedArchiveUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost" style="display:flex; text-decoration:none; margin-bottom:10px;">Buka Arsip Struk di Telegram</a>`;
+        }
+      } else {
+        html += `
+          <div class="sub-card" style="margin-bottom:12px;">
+            <div class="list-item" style="padding:6px 0;"><span class="item-sub">Estimasi Harga /pcs</span><strong class="num">${it.estimasiHarga > 0 ? rp(it.estimasiHarga) : 'Belum ada data'}</strong></div>
+            ${it.estimasiHarga > 0 ? `<div class="list-item" style="padding:6px 0;"><span class="item-sub">Estimasi Total (${it.targetQty}x)</span><strong class="num">${rp(it.estimasiHarga * it.targetQty)}</strong></div>` : ''}
+            ${it.terakhirDibeli && it.terakhirDibeli !== '-' ? `<div class="list-item" style="padding:6px 0;"><span class="item-sub">Terakhir Dibeli</span><strong>${esc(fmtDateFullId(it.terakhirDibeli))}</strong></div>` : ''}
+          </div>`;
+      }
+
+      // Riwayat Harga Produk Serupa dari Detail_Item
+      const tokens = `${it.nama} ${it.matchedProduct || ''}`.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(w => w.length >= 3);
+      const related = (DATA.detailItems || []).filter(d => {
+        const hay = d.nama.toLowerCase();
+        if (it.matchedProduct && hay === it.matchedProduct.toLowerCase()) return true;
+        return tokens.length > 0 && tokens.slice(0, 2).every(t => hay.includes(t));
+      }).slice(0, 5);
+
+      if (related.length > 0) {
+        html += `<div style="margin-bottom:12px;"><div class="card-title" style="font-size:13px; margin-bottom:6px;">Riwayat Pembelian di Database</div>` +
+          related.map(r => `<div class="receipt-item-row"><div style="min-width:0;"><div style="font-weight:600; word-break:break-word;">${esc(r.nama)}</div><div class="item-sub">${esc(r.toko)} &bull; ${esc(fmtDateId(r.tanggal))}</div></div><div style="text-align:right; flex-shrink:0;"><strong class="num">${rp(r.unitNet)}/pcs</strong><div class="item-sub num">${r.qty}x ${rp(r.subtotal)}</div></div></div>`).join('') + `</div>`;
+      }
+
+      // Tombol Aksi Cepat
+      html += `<div class="row-flex" style="margin-bottom:8px;">`;
+      if (isDone) {
+        html += `<button class="btn btn-warn" onclick="closeModal('modalDetailShop'); setShopStatus('${escJs(it.id)}', 'Habis')">Tandai Habis</button>`;
+      } else if (isTroli) {
+        html += `<button class="btn btn-green" onclick="closeModal('modalDetailShop'); setShopStatus('${escJs(it.id)}', 'Terbeli')">Sudah Terbeli</button><button class="btn btn-ghost" onclick="closeModal('modalDetailShop'); setShopStatus('${escJs(it.id)}', 'Belum')">Batal Troli</button>`;
+      } else {
+        html += `<button class="btn btn-blue" onclick="closeModal('modalDetailShop'); setShopStatus('${escJs(it.id)}', 'Troli')">+ Masuk Troli</button><button class="btn btn-green" onclick="closeModal('modalDetailShop'); setShopStatus('${escJs(it.id)}', 'Terbeli')">Tandai Terbeli</button>`;
+      }
+      html += `</div><div class="row-flex"><button class="btn btn-ghost" onclick="closeModal('modalDetailShop'); openEditShopModal('${escJs(it.id)}')">Edit Item</button><button class="btn btn-danger" onclick="closeModal('modalDetailShop'); confirmDeleteShop('${escJs(it.id)}', '${escJs(it.nama)}')">Hapus</button></div>`;
+
+      document.getElementById('detailShopBody').innerHTML = html;
+      openModal('modalDetailShop');
     }
 
     function confirmCheckoutTroli() {
@@ -2522,7 +2738,9 @@
         btn.disabled = false; btn.textContent = 'Sync AI'; setSyncing(false);
         if (res.data) applyServerData(res.data);
         const cnt = (res && Array.isArray(res.matched)) ? res.matched.length : 0;
-        showToast(cnt > 0 ? `${cnt} barang ditemukan sudah terbeli` : 'Belum ada kecocokan baru');
+        const rev = (res && res.reverted) ? res.reverted : 0;
+        if (cnt > 0 || rev > 0) showToast(`Sync AI: ${cnt} cocok/diperbarui${rev > 0 ? ', ' + rev + ' dikembalikan ke Belum' : ''}`);
+        else showToast('Semua status & harga list belanja sudah akurat');
       }).catch(err => {
         btn.disabled = false; btn.textContent = 'Sync AI'; setSyncing(false);
         showToast('Gagal: ' + (err.message || err));
@@ -2564,7 +2782,7 @@
       if (!filtered.length) { el.innerHTML = '<div class="empty-box">Belum ada riwayat barang di database struk.</div>'; updateImportBtnText(); return; }
       el.innerHTML = filtered.slice(0, 100).map(it => {
         const already = existingSet.has(it.nama.toLowerCase()), key = 'imp_' + it.nama.toLowerCase(), isChecked = Boolean(importSelectedMap[key]);
-        return `<label class="import-row" style="opacity:${already ? '0.5' : '1'};"><input type="checkbox" ${already ? 'disabled' : (isChecked ? 'checked' : '')} onchange="toggleImportPick('${escJs(key)}', '${escJs(it.nama)}', ${it.unitNet}, this.checked)" /><div style="flex:1; min-width:0;"><div style="font-size:13px; font-weight:600;">${esc(it.nama)}</div><div class="item-sub num">${esc(it.toko)} &bull; ${rp(it.unitNet)}/pcs &bull; ${esc(it.tanggal)}</div></div>${already ? '<span class="badge badge-green">Di List</span>' : ''}</label>`;
+        return `<label class="import-row" style="opacity:${already ? '0.5' : '1'};"><input type="checkbox" ${already ? 'disabled' : (isChecked ? 'checked' : '')} onchange="toggleImportPick('${escJs(key)}', '${escJs(it.nama)}', ${it.unitNet}, this.checked)" /><div style="flex:1; min-width:0;"><div style="font-size:13px; font-weight:600;">${esc(it.nama)}</div><div class="item-sub num">${esc(it.toko)} &bull; ${rp(it.unitNet)}/pcs &bull; ${esc(fmtDateId(it.tanggal))}</div></div>${already ? '<span class="badge badge-green">Di List</span>' : ''}</label>`;
       }).join('');
       updateImportBtnText();
     }
@@ -2602,7 +2820,7 @@
 
       el.innerHTML = list.slice(0, 80).map(it => {
         const isBest = q && list.length > 1 && it.unitNet === minP;
-        return `<div class="sub-card ${isBest ? 'best' : ''}"><div class="row-between" style="align-items:flex-start;"><div style="min-width:0; flex:1;"><div style="font-size:13.5px; font-weight:600; word-break:break-word;">${esc(it.nama)}</div><div class="item-sub" style="margin-top:3px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;"><span class="badge">${esc(it.toko)}</span><span>${esc(it.tanggal)}</span>${isBest ? '<span class="badge badge-green">Termurah</span>' : ''}</div></div><div style="text-align:right; flex-shrink:0;"><strong class="num" style="font-size:14px;">${rp(it.unitNet)}<span class="text-muted" style="font-size:11px; font-weight:400;">/pcs</span></strong><div class="item-sub num">${it.qty}x &bull; ${rp(it.subtotal)}</div><button class="btn btn-sm btn-ghost" style="padding:3px 8px; font-size:11px; margin-top:5px;" onclick="quickAddFromPrice('${escJs(it.nama)}', ${it.unitNet})">+ List</button></div></div>${it.diskon > 0 ? `<div class="item-sub text-green num" style="margin-top:5px;">Hemat ${rp(it.diskon)} (normal ${rp(it.hargaSatuan)}/pcs)</div>` : ''}</div>`;
+        return `<div class="sub-card ${isBest ? 'best' : ''}"><div class="row-between" style="align-items:flex-start;"><div style="min-width:0; flex:1;"><div style="font-size:13.5px; font-weight:600; word-break:break-word;">${esc(it.nama)}</div><div class="item-sub" style="margin-top:3px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;"><span class="badge">${esc(it.toko)}</span><span>${esc(fmtDateId(it.tanggal))}</span>${isBest ? '<span class="badge badge-green">Termurah</span>' : ''}</div></div><div style="text-align:right; flex-shrink:0;"><strong class="num" style="font-size:14px;">${rp(it.unitNet)}<span class="text-muted" style="font-size:11px; font-weight:400;">/pcs</span></strong><div class="item-sub num">${it.qty}x &bull; ${rp(it.subtotal)}</div><button class="btn btn-sm btn-ghost" style="padding:3px 8px; font-size:11px; margin-top:5px;" onclick="quickAddFromPrice('${escJs(it.nama)}', ${it.unitNet})">+ List</button></div></div>${it.diskon > 0 ? `<div class="item-sub text-green num" style="margin-top:5px;">Hemat ${rp(it.diskon)} (normal ${rp(it.hargaSatuan)}/pcs)</div>` : ''}</div>`;
       }).join('');
     }
 
@@ -2623,7 +2841,7 @@
     function renderGoals() {
       const el = document.getElementById('goalList');
       if (!DATA.goals.length) { el.innerHTML = '<div class="empty-box">Belum ada target keuangan.</div>'; return; }
-      el.innerHTML = DATA.goals.map(g => `<div class="sub-card"><div class="row-between"><div style="min-width:0; flex:1;"><div style="font-size:14px; font-weight:600;">${esc(g.nama)} <span class="badge">${esc(g.kategori)}</span></div><div class="item-sub num">${rpM(g.terkumpul)} / ${rpM(g.target)} &bull; Target ${esc(g.targetTanggal || '-')}</div></div><div class="row-flex" style="gap:4px;"><button class="btn btn-sm" onclick="openTopupGoal('${escJs(g.id)}')">+ Nabung</button><button class="del-btn" onclick="confirmDeleteGoal('${escJs(g.id)}', '${escJs(g.nama)}')">${SVG_TRASH}</button></div></div><div class="progress-wrap"><div class="progress-bar" style="width:${g.persen}%; background:${g.persen>=100?'var(--green)':'var(--accent)'};"></div></div><div class="milestones num"><span>0%</span><span style="color:${g.persen>=25?'var(--accent)':''}">25%</span><span style="color:${g.persen>=50?'var(--accent)':''}">50%</span><span style="color:${g.persen>=75?'var(--accent)':''}">75%</span><span style="color:${g.persen>=100?'var(--green)':''}">${g.persen>=100?'Tercapai':'100%'}</span></div></div>`).join('');
+      el.innerHTML = DATA.goals.map(g => `<div class="sub-card"><div class="row-between"><div style="min-width:0; flex:1;"><div style="font-size:14px; font-weight:600;">${esc(g.nama)} <span class="badge">${esc(g.kategori)}</span></div><div class="item-sub num">${rpM(g.terkumpul)} / ${rpM(g.target)} &bull; Target ${esc(g.targetTanggal ? fmtDateId(g.targetTanggal) : '-')}</div></div><div class="row-flex" style="gap:4px;"><button class="btn btn-sm" onclick="openTopupGoal('${escJs(g.id)}')">+ Nabung</button><button class="del-btn" onclick="confirmDeleteGoal('${escJs(g.id)}', '${escJs(g.nama)}')">${SVG_TRASH}</button></div></div><div class="progress-wrap"><div class="progress-bar" style="width:${g.persen}%; background:${g.persen>=100?'var(--green)':'var(--accent)'};"></div></div><div class="milestones num"><span>0%</span><span style="color:${g.persen>=25?'var(--accent)':''}">25%</span><span style="color:${g.persen>=50?'var(--accent)':''}">50%</span><span style="color:${g.persen>=75?'var(--accent)':''}">75%</span><span style="color:${g.persen>=100?'var(--green)':''}">${g.persen>=100?'Tercapai':'100%'}</span></div></div>`).join('');
     }
 
     function setWalletFilter(f, el) { WALLET_FILTER = f; el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active')); el.classList.add('active'); renderDompet(); }
