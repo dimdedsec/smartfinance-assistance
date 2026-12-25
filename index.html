@@ -22,7 +22,7 @@
   </script>
   <style>
     :root, [data-theme="light"] {
-      --bg: #F4F5F7;
+      --bg: #a;
       --surface: #FFFFFF;
       --surface-2: #F1F3F6;
       --surface-3: #E6E9EF;
@@ -1423,7 +1423,23 @@
       <label class="flabel" id="dModalLabel">Saldo Awal (Rp)</label>
       <input type="text" inputmode="numeric" data-rupiah="1" id="dSaldoAwal" placeholder="0" />
       <button class="btn" onclick="submitDompet()" id="dSubmitBtn">Simpan</button>
-      <button class="btn btn-danger" id="dDeleteBtn" style="margin-top:8px; display:none;" onclick="confirmDeleteDompet()">Hapus Akun Ini</button>
+
+      <div id="dAdjustBox" style="display:none; margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+        <div style="font-size:13.5px; font-weight:700; margin-bottom:4px;">Koreksi / Opname Saldo Sekarang</div>
+        <div class="item-sub num" id="dAdjustCurLabel" style="margin-bottom:10px;">Saldo tercatat: Rp 0</div>
+        <label class="flabel">Saldo Aktual Saat Ini (Rp)</label>
+        <input type="text" inputmode="numeric" data-rupiah="1" id="dAdjTarget" placeholder="Masukkan saldo aktual di m-Banking/e-Wallet" />
+        <label class="flabel">Alasan Selisih (Opsional)</label>
+        <input type="text" id="dAdjAlasan" placeholder="Mis: biaya admin bulanan, bunga bank, selisih" />
+        <label class="flabel">Mode Pencatatan Selisih</label>
+        <select id="dAdjMode">
+          <option value="pure">Penyesuaian Saldo Murni (tidak ganggu grafik belanja)</option>
+          <option value="stat">Masuk Statistik (Pemasukan / Pengeluaran bulan ini)</option>
+        </select>
+        <button class="btn btn-accent" onclick="submitAdjustDompet()" id="dAdjBtn">Sesuaikan Saldo</button>
+      </div>
+
+      <button class="btn btn-danger" id="dDeleteBtn" style="margin-top:10px; display:none;" onclick="confirmDeleteDompet()">Hapus Akun Ini</button>
     </div>
   </div>
 
@@ -1749,6 +1765,7 @@
             case 'apiAddDompet': runner.apiAddDompet(tok, p.obj); break;
             case 'apiEditDompet': runner.apiEditDompet(tok, p.obj); break;
             case 'apiDeleteDompet': runner.apiDeleteDompet(tok, p.nama); break;
+            case 'apiAdjustWalletBalance': runner.apiAdjustWalletBalance(tok, p.obj); break;
             case 'apiSaveBudget': runner.apiSaveBudget(tok, p.kategori, p.limit); break;
             case 'apiSaveGoal': runner.apiSaveGoal(tok, p.obj); break;
             case 'apiTopupGoal': runner.apiTopupGoal(tok, p.id, p.amount); break;
@@ -2335,6 +2352,7 @@
     function setTrxFilter(f, el) { TRX_FILTER = f; el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active')); el.classList.add('active'); renderTransaksi(); }
     function getTrxIconSvg(t) {
       if (t.tipe === 'Transfer') return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
+      if (t.tipe === 'Penyesuaian (+)' || t.tipe === 'Penyesuaian (-)') return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>';
       if (t.tipe === 'Pemasukan') return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
       if (t.tipe === 'Pelunasan CC') return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>';
       return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>';
@@ -2363,10 +2381,11 @@
       el.innerHTML = filtered.slice(0, 60).map(t => {
         const isCC = ccNames.has(String(t.dompet || '').toLowerCase());
         const isPelunasan = t.tipe === 'Pelunasan CC', isTransfer = t.tipe === 'Transfer';
+        const isAdjPlus = t.tipe === 'Penyesuaian (+)', isAdjMinus = t.tipe === 'Penyesuaian (-)', isAdj = isAdjPlus || isAdjMinus;
         const cnt = itemMapCount[t.id] || 0;
         const strukBadge = cnt > 0 ? ` &bull; ${cnt} item` : (t.archiveUrl ? ' &bull; Struk' : '');
-        const amtClass = t.tipe === 'Pemasukan' ? 'text-green' : ((isPelunasan || isTransfer) ? 'text-blue' : 'text-red');
-        const amtTxt = HIDE_BALANCE ? 'Rp •••••' : `${isTransfer ? '' : (t.tipe === 'Pemasukan' ? '+' : '-')}${rp(t.nominal)}`;
+        const amtClass = (t.tipe === 'Pemasukan' || isAdjPlus) ? 'text-green' : (isAdjMinus ? 'text-amber' : ((isPelunasan || isTransfer) ? 'text-blue' : 'text-red'));
+        const amtTxt = HIDE_BALANCE ? 'Rp •••••' : `${isTransfer ? '' : ((t.tipe === 'Pemasukan' || isAdjPlus) ? '+' : '-')}${rp(t.nominal)}`;
         const walletSub = isTransfer
           ? `<span class="text-blue" style="font-weight:500;">${esc(t.dompet)} &rarr; ${esc(t.dompetTujuan || '?')}</span>`
           : (isCC ? `<span class="text-red" style="font-weight:500;">${esc(t.dompet)}</span>` : esc(t.dompet));
@@ -2381,7 +2400,7 @@
             </div>
             <div class="item-right">
               <strong class="${amtClass} num" style="font-size:13.5px;">${amtTxt}</strong>
-              <div class="item-sub" style="font-size:11px;">${esc(isTransfer ? 'Transfer' : (isPelunasan ? 'Pelunasan' : t.kategori))}</div>
+              <div class="item-sub" style="font-size:11px;">${esc(isTransfer ? 'Transfer' : (isAdj ? 'Penyesuaian' : (isPelunasan ? 'Pelunasan' : t.kategori)))}</div>
             </div>
           </div>`;
       }).join('');
@@ -2390,17 +2409,18 @@
     function openTrxDetail(id) {
       const t = DATA.transaksiTerbaru.find(x => x.id === id); if (!t) return;
       const items = (DATA.detailItems || []).filter(it => it.trxId === id), isPelunasan = t.tipe === 'Pelunasan CC', isTransfer = t.tipe === 'Transfer';
+      const isAdjPlus = t.tipe === 'Penyesuaian (+)', isAdjMinus = t.tipe === 'Penyesuaian (-)', isAdj = isAdjPlus || isAdjMinus;
       const walletOpts = DATA.lists.dompetList.map(w => `<option value="${esc(w)}" ${w === t.dompet ? 'selected' : ''}>${esc(w)}</option>`).join('');
 
       let html = `<div style="text-align:center; padding:6px 0 14px; border-bottom:1px solid var(--border); margin-bottom:12px;">
         <div style="font-size:15.5px; font-weight:700;">${esc(t.toko)}</div>
-        <div style="font-size:23px; font-weight:700; margin-top:4px;" class="num ${t.tipe === 'Pemasukan' ? 'text-green' : ((isPelunasan || isTransfer) ? 'text-blue' : 'text-red')}">${isTransfer ? '' : (t.tipe === 'Pemasukan' ? '+' : '-')}${rp(t.nominal)}</div>
+        <div style="font-size:23px; font-weight:700; margin-top:4px;" class="num ${(t.tipe === 'Pemasukan' || isAdjPlus) ? 'text-green' : (isAdjMinus ? 'text-amber' : ((isPelunasan || isTransfer) ? 'text-blue' : 'text-red'))}">${isTransfer ? '' : ((t.tipe === 'Pemasukan' || isAdjPlus) ? '+' : '-')}${rp(t.nominal)}</div>
         <div class="item-sub" style="margin-top:4px;">${esc(fmtDateFullId(t.tanggal))} &bull; ${esc(t.kategori)} &bull; ${isTransfer ? `${esc(t.dompet)} &rarr; ${esc(t.dompetTujuan || '?')}` : esc(t.dompet)}</div>
       </div>`;
 
       if (isTransfer) {
         html += `<div class="sub-card" style="margin-bottom:12px;"><div class="list-item" style="padding:6px 0;"><span class="item-sub">Dari Dompet</span><strong class="text-red num">${esc(t.dompet)} (-${rp(t.nominal)})</strong></div><div class="list-item" style="padding:6px 0;"><span class="item-sub">Ke Dompet</span><strong class="text-green num">${esc(t.dompetTujuan || '?')} (+${rp(t.nominal)})</strong></div></div>`;
-      } else if (!isPelunasan) {
+      } else if (!isPelunasan && !isAdj) {
         html += `<div class="sub-card" style="margin-bottom:12px;"><label class="flabel" style="margin-top:0;">Ubah Metode Bayar / Rekening</label><div class="row-flex"><select id="editTrxWallet" style="margin:0; flex:1;">${walletOpts}</select><button class="btn btn-sm" style="padding:10px 14px;" onclick="saveTrxWallet('${escJs(t.id)}')">Simpan</button></div></div>`;
       }
 
@@ -2872,19 +2892,40 @@
       document.getElementById('dModalTitle').textContent = 'Tambah Rekening / Dompet';
       document.getElementById('dModalHint').textContent = 'Bisa menambah lebih dari 1 rekening bank, Kartu Kredit, atau Paylater.';
       document.getElementById('dNama').value = ''; document.getElementById('dJenis').value = 'Bank'; document.getElementById('dSaldoAwal').value = '';
-      document.getElementById('dSubmitBtn').textContent = 'Tambah Akun'; document.getElementById('dDeleteBtn').style.display = 'none';
+      document.getElementById('dSubmitBtn').textContent = 'Tambah Akun';
+      document.getElementById('dAdjustBox').style.display = 'none';
+      document.getElementById('dDeleteBtn').style.display = 'none';
       updateDompetSaldoLabel(); openModal('modalDompet');
     }
     function openEditDompetModal(nama) {
       const w = DATA.dompet.find(x => x.nama === nama); if (!w) return;
       dompetModalMode = 'edit'; activeEditWallet = w.nama;
       document.getElementById('dModalTitle').textContent = `Edit — ${w.nama}`;
-      document.getElementById('dModalHint').textContent = 'Mengganti nama akan otomatis memperbarui riwayat transaksi yang memakai akun ini.';
+      document.getElementById('dModalHint').textContent = 'Ubah profil akun atau gunakan Koreksi Saldo di bawah untuk menyamakan saldo aktual.';
       document.getElementById('dNama').value = w.nama;
       document.getElementById('dJenis').value = ['Bank', 'E-Wallet', 'Tunai', 'QRIS', 'Kartu Kredit', 'Paylater'].includes(w.jenis) ? w.jenis : 'Bank';
       setRpVal('dSaldoAwal', w.saldoAwal);
-      document.getElementById('dSubmitBtn').textContent = 'Simpan Perubahan'; document.getElementById('dDeleteBtn').style.display = 'block';
+      document.getElementById('dSubmitBtn').textContent = 'Simpan Perubahan';
+      document.getElementById('dAdjustBox').style.display = 'block';
+      document.getElementById('dAdjustCurLabel').textContent = `${w.isCredit ? 'Tagihan' : 'Saldo'} tercatat sekarang: ${rp(w.saldo)}`;
+      setRpVal('dAdjTarget', w.saldo);
+      document.getElementById('dAdjAlasan').value = '';
+      document.getElementById('dAdjMode').value = 'pure';
+      document.getElementById('dDeleteBtn').style.display = 'block';
       updateDompetSaldoLabel(); openModal('modalDompet');
+    }
+    function submitAdjustDompet() {
+      const rawStr = (document.getElementById('dAdjTarget').value || '').trim();
+      if (rawStr === '') return showToast('Masukkan saldo aktual (isi 0 jika kosong)');
+      const targetSaldo = getRpVal('dAdjTarget');
+      const alasan = document.getElementById('dAdjAlasan').value.trim();
+      const catatStatistik = document.getElementById('dAdjMode').value === 'stat';
+      closeModal('modalDompet'); setSyncing(true);
+      callApi('apiAdjustWalletBalance', { obj: { dompet: activeEditWallet, targetSaldo, alasan, catatStatistik } }).then(res => {
+        setSyncing(false); applyServerData(res.data);
+        if (res.unchanged) showToast('Saldo sudah sama, tidak ada selisih');
+        else showToast(`Saldo ${res.dompet} disesuaikan (${res.delta > 0 ? '+' : '-'}${rp(Math.abs(res.delta))})`);
+      }).catch(err => { setSyncing(false); showToast('Gagal: ' + (err.message || err)); });
     }
     function submitDompet() {
       const nama = document.getElementById('dNama').value.trim(), jenis = document.getElementById('dJenis').value, saldoAwal = getRpVal('dSaldoAwal');
