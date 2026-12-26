@@ -22,7 +22,7 @@
   </script>
   <style>
     :root, [data-theme="light"] {
-      --bg: #a;
+      --bg: #F4F5F7;
       --surface: #FFFFFF;
       --surface-2: #F1F3F6;
       --surface-3: #E6E9EF;
@@ -1819,10 +1819,12 @@
       });
     }
 
+    let LAST_SYNC_TS = 0;
     // Data keuangan hanya disimpan di RAM (tidak pernah ditulis ke localStorage!)
     function applyServerData(newData) {
       if (!newData) return;
       DATA = newData;
+      LAST_SYNC_TS = Date.now();
       renderAll();
     }
 
@@ -1845,6 +1847,19 @@
 
       ['click', 'keydown', 'touchstart'].forEach(ev => {
         window.addEventListener(ev, resetIdleTimer, { passive: true });
+      });
+
+      // Auto-sinkronisasi ringan saat kembali dari Telegram ke tab Web App (agar saldo langsung terbaru!)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && SESSION_TOKEN && MODAL_STACK.length === 0) {
+          if (Date.now() - LAST_SYNC_TS > 15000) {
+            setSyncing(true);
+            callApi('apiGetDashboardData', { force: true }).then(res => {
+              setSyncing(false);
+              applyServerData(res);
+            }).catch(() => { setSyncing(false); });
+          }
+        }
       });
 
       if (isInsideGAS()) {
